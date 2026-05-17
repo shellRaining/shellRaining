@@ -528,7 +528,9 @@ describe("PiRuntime", () => {
 
     expect(result).toContain("base prompt");
     expect(result?.at(-1)).toContain("Telegram output is a chat surface");
-    expect(result?.at(-1)).toContain("~/.shellRaining/inbox/");
+    expect(result?.at(-1)).toContain("Your default working directory is /mock/workspace");
+    expect(result?.at(-1)).toContain("Do not assume host-specific home paths");
+    expect(result?.at(-1)).toContain("/mock/base/inbox/");
     expect(result?.at(-1)).not.toContain("Pi may append an <available_skills> catalog later");
   });
 

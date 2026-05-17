@@ -5,6 +5,7 @@ import type { SystemPromptContext } from "../src/system-prompt/index.js";
 function createContext(): SystemPromptContext {
   return {
     environmentName: "shellRaining",
+    workspaceDir: "/workspace",
     telegram: {
       inboxDir: "~/.shellRaining/inbox/",
       outputStyle: "chat",
@@ -17,6 +18,7 @@ describe("system-prompt", () => {
     const result = buildShellRainingSystemPrompt(createContext());
 
     expect(result).toContain("[Telegram attachments]");
+    expect(result).toContain("Your default working directory is /workspace");
     expect(result).toContain("Do not claim you read an attachment before reading it");
     expect(result).toContain("~/.shellRaining/inbox/");
     expect(result).toContain("Telegram output is a chat surface");

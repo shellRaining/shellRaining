@@ -55,8 +55,8 @@ export function getTelegramInboxPath(
   return join(baseDir, "inbox", threadKey, messageId);
 }
 
-export function getTelegramInboxDisplayPath(): string {
-  return `${DEFAULT_BASE_DIR}/inbox/`;
+export function getTelegramInboxDisplayPath(baseDir = DEFAULT_BASE_DIR): string {
+  return `${trimTrailingSlashes(baseDir)}/inbox/`;
 }
 
 export function getProfileRoot(baseDir: string, piProfile: string): string {

@@ -147,8 +147,9 @@ export class PiRuntime {
         promptState.personaPrompt,
         buildShellRainingSystemPrompt({
           environmentName: "shellRaining",
+          workspaceDir: cwd,
           telegram: {
-            inboxDir: getTelegramInboxDisplayPath(),
+            inboxDir: getTelegramInboxDisplayPath(this.config.paths.baseDir),
             outputStyle: "chat",
           },
         }),
