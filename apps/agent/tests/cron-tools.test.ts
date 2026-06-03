@@ -139,6 +139,23 @@ describe("buildCronExtensionFactory", () => {
     );
   });
 
+  it("guides diary cron jobs to check the daily directory", async () => {
+    const { buildCronExtensionFactory } = await import("../src/cron/tools.js");
+    const service = {
+      add: vi.fn(),
+      listJobs: vi.fn(async () => []),
+      remove: vi.fn(async () => false),
+    };
+    const registerTool = vi.fn();
+
+    await buildCronExtensionFactory(service as any, thread)(createExtensionApi(registerTool));
+
+    const tool = getRegisteredTool(registerTool, "cron_create");
+    expect(tool.description).toContain("diary jobs");
+    expect(tool.description).toContain("daily directory");
+    expect(tool.description).toContain("test -d daily");
+  });
+
   it("removes jobs through cron_remove", async () => {
     const { buildCronExtensionFactory } = await import("../src/cron/tools.js");
     const service = {

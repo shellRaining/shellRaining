@@ -55,6 +55,7 @@ export function buildCronExtensionFactory(
       description:
         "Create a scheduled cron job for the current chat thread. " +
         "Optional condition: a shell command checked before each run — exit 0 runs the job, exit 1 silently skips, exit 2+ counts as error. " +
+        "For diary jobs that write into a workspace daily directory, include condition.command `test -d daily` so runs skip when the directory is absent. " +
         "Keep condition scripts short and avoid set -e. Only set timeoutMs when the check genuinely takes time.",
       parameters: Type.Object({
         name: Type.String({ minLength: 1 }),
