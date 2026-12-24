@@ -5,7 +5,11 @@ import { Chat, type Thread } from "chat";
 import { readConfig, type Config, type ConfigSource } from "./config/index.js";
 import { createNoopLogger, type Logger } from "./logging/service.js";
 import { isUserAllowed } from "./runtime/access-control.js";
-import { detectFiles, snapshotWorkspace } from "./runtime/artifact-detector.js";
+import {
+  detectFiles,
+  snapshotWorkspace,
+  type DetectedArtifact,
+} from "./runtime/artifact-detector.js";
 import { splitMessage } from "./runtime/message-splitter.js";
 import { injectPromptTimestampPrefix } from "./runtime/time-awareness.js";
 import {
@@ -130,20 +134,52 @@ async function replyLong(thread: Thread, text: string): Promise<void> {
   }
 }
 
+function parseTelegramThreadId(threadId: string): { chatId: string; messageThreadId?: number } {
+  const parts = threadId.split(":");
+  if (parts[0] !== "telegram" || parts.length < 2 || parts.length > 3 || !parts[1]) {
+    throw new Error(`Invalid Telegram thread ID: ${threadId}`);
+  }
+
+  if (parts[2] === undefined) {
+    return { chatId: parts[1] };
+  }
+
+  const messageThreadId = Number.parseInt(parts[2], 10);
+  if (!Number.isFinite(messageThreadId)) {
+    throw new Error(`Invalid Telegram thread topic ID: ${threadId}`);
+  }
+  return { chatId: parts[1], messageThreadId };
+}
+
 async function sendDetectedFile(
   thread: Thread,
-  file: { filename: string; path: string },
+  file: DetectedArtifact,
+  config: Config,
 ): Promise<void> {
   const data = await readFile(file.path);
-  await thread.post({
-    raw: file.filename,
-    files: [
-      {
-        data,
-        filename: file.filename,
-      },
-    ],
-  });
+  const { chatId, messageThreadId } = parseTelegramThreadId(thread.id);
+  const formData = new FormData();
+  formData.append("chat_id", chatId);
+  if (messageThreadId !== undefined) {
+    formData.append("message_thread_id", String(messageThreadId));
+  }
+  formData.append("document", new Blob([new Uint8Array(data)]), file.filename);
+
+  const response = await fetch(
+    `${config.telegram.apiBaseUrl ?? "https://api.telegram.org"}/bot${config.telegram.botToken}/sendDocument`,
+    {
+      body: formData,
+      method: "POST",
+    },
+  );
+  const body = (await response.json().catch(() => undefined)) as
+    | { description?: string; ok?: boolean }
+    | undefined;
+  if (!response.ok || body?.ok !== true) {
+    throw new Error(
+      body?.description ?? `Telegram sendDocument failed with HTTP ${response.status}`,
+    );
+  }
 }
 
 async function handleCommand(
@@ -414,14 +450,14 @@ async function handlePrompt(
   );
   for (const file of files) {
     try {
-      await sendDetectedFile(thread, file);
+      await sendDetectedFile(thread, file, config);
       logger.info(
         { event: "artifact.send", filename: file.filename, threadKey },
         "artifact file sent",
       );
-    } catch {
+    } catch (error) {
       logger.warn(
-        { event: "artifact.send.fallback", filename: file.filename, threadKey },
+        { error, event: "artifact.send.fallback", filename: file.filename, threadKey },
         "artifact file send failed; posting path fallback",
       );
       await thread.post(`生成文件：${file.filename}\n${file.path}`);
